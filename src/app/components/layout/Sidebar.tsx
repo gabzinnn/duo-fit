@@ -15,6 +15,7 @@ const navItems: NavItem[] = [
   { href: "/home", label: "Home", icon: "dashboard" },
   { href: "/exercicios", label: "Exercícios", icon: "fitness_center" },
   { href: "/alimentacao", label: "Alimentação", icon: "restaurant_menu" },
+  { href: "/evolucao", label: "Evolução", icon: "monitoring" },
 ]
 
 export function Sidebar() {

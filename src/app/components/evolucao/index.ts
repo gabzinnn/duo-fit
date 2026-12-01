@@ -1,0 +1,1 @@
+export { EvolucaoContent } from "./EvolucaoContent"

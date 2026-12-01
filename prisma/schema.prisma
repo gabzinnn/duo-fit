@@ -48,6 +48,7 @@ model Usuario {
   metaProteinas    Float      @default(150) // Meta diária de proteínas (g)
   metaCarboidratos Float      @default(250) // Meta diária de carboidratos (g)
   metaGorduras     Float      @default(65) // Meta diária de gorduras (g)
+  altura           Float? // Altura em cm, usada no IMC
   criadoEm         DateTime   @default(now())
   atualizadoEm     DateTime   @updatedAt
 
@@ -59,6 +60,7 @@ model Usuario {
   sequencias          Sequencia[]
   desafiosComoPessoa1 Desafio[]         @relation("DesafioPessoa1")
   desafiosComoPessoa2 Desafio[]         @relation("DesafioPessoa2")
+  parametros          ParametroUsuario[]
 }
 
 // ==========================
@@ -241,4 +243,37 @@ model Atividade {
   data         DateTime @default(now())
 
   @@index([usuarioId, data])
+}
+
+// ==========================
+// EVOLUÇÃO (medidas corporais)
+// ==========================
+
+// Cobre tanto os parâmetros do catálogo ativados (chave preenchida) quanto os personalizados (chave null)
+model ParametroUsuario {
+  id        Int      @id @default(autoincrement())
+  usuarioId Int
+  chave     String? // "peso", "gordura", "cintura"... ; null = personalizado
+  nome      String
+  unidade   String
+  meta      Float?
+  ativo     Boolean  @default(true)
+  ordem     Int      @default(0)
+  criadoEm  DateTime @default(now())
+
+  usuario  Usuario   @relation(fields: [usuarioId], references: [id], onDelete: Cascade)
+  medicoes Medicao[]
+
+  @@unique([usuarioId, chave])
+}
+
+model Medicao {
+  id          Int      @id @default(autoincrement())
+  parametroId Int
+  valor       Float
+  data        DateTime @db.Date // 1 medição por dia; salvar de novo sobrescreve
+
+  parametro ParametroUsuario @relation(fields: [parametroId], references: [id], onDelete: Cascade)
+
+  @@unique([parametroId, data])
 }

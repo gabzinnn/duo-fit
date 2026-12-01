@@ -1,36 +1,8 @@
 "use server"
 
-import { GoogleGenerativeAI } from "@google/generative-ai"
+import { gerarComFallback } from "@/lib/gemini"
 import { parseAlimentosResponse } from "@/utils/parse-alimentos"
 import type { AnaliseResult } from "./analisar-foto"
-
-const genAI = new GoogleGenerativeAI(process.env.GEMINI_API_KEY || "")
-
-type Parts = (string | { inlineData: { mimeType: string; data: string } })[]
-
-// Tenta os modelos do mais novo ao mais velho; se um estiver sobrecarregado (503), sem cota do free tier (429)
-// ou não existir mais (404), cai para o próximo.
-const MODELOS = [
-    "gemini-3.8-flash",
-    "gemini-3.7-flash",
-    "gemini-3.6-flash",
-    "gemini-3.5-flash",
-    "gemini-3-flash-preview",
-    "gemini-3.5-flash-lite",
-    "gemini-2.5-flash",
-]
-
-async function gerarComFallback(parts: Parts) {
-    for (let i = 0; ; i++) {
-        try {
-            return await genAI.getGenerativeModel({ model: MODELOS[i] }).generateContent(parts)
-        } catch (error) {
-            const msg = error instanceof Error ? error.message : String(error)
-            if (i === MODELOS.length - 1 || !/503|429|404|overload|unavailable|high demand|quota|not found/i.test(msg)) throw error
-            console.warn(`${MODELOS[i]} indisponível, usando ${MODELOS[i + 1]}:`, msg)
-        }
-    }
-}
 
 const PROMPT = `Você é um nutricionista expert. O usuário vai descrever (por texto ou fala) uma refeição que comeu.
 

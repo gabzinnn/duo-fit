@@ -1,6 +1,6 @@
 "use server"
 
-import { GoogleGenerativeAI } from "@google/generative-ai"
+import { gerarComFallback } from "@/lib/gemini"
 import { parseAlimentosResponse } from "@/utils/parse-alimentos"
 
 export interface AlimentoAnalisado {
@@ -21,8 +21,6 @@ export interface AnaliseResult {
     error?: string
 }
 
-const genAI = new GoogleGenerativeAI(process.env.GEMINI_API_KEY || "")
-
 export async function analisarFotoRefeicao(base64Image: string): Promise<AnaliseResult> {
     if (!process.env.GEMINI_API_KEY) {
         return {
@@ -33,10 +31,6 @@ export async function analisarFotoRefeicao(base64Image: string): Promise<Analise
     }
 
     try {
-        const model = genAI.getGenerativeModel({
-            model: "gemini-2.5-flash"
-        })
-
         const prompt = `Você é um nutricionista expert analisando uma foto de refeição.
 
 TAREFA: Identifique TODOS os alimentos visíveis na foto e forneça informações nutricionais precisas.
@@ -79,7 +73,7 @@ Retorne APENAS JSON válido (sem markdown):
         const imageData = base64Image.replace(/^data:image\/\w+;base64,/, "")
         const mimeType = base64Image.startsWith("data:image/png") ? "image/png" : "image/jpeg"
 
-        const result = await model.generateContent([
+        const result = await gerarComFallback([
             prompt,
             { inlineData: { mimeType, data: imageData } }
         ])

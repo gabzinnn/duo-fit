@@ -183,7 +183,7 @@ export function AddMealContent() {
   }
 
   const handleSave = async () => {
-    if (!usuario?.id || stagedItems.length === 0) return
+    if (saving || !usuario?.id || stagedItems.length === 0) return
     if (mealType === "OUTRO" && !mealNome.trim()) return
 
     setSaving(true)
@@ -253,7 +253,19 @@ export function AddMealContent() {
   }
 
   return (
-    <div className="flex-1 flex flex-col h-full overflow-hidden">
+    <div
+      className="flex-1 flex flex-col h-full overflow-hidden"
+      // Ctrl/Cmd+Enter em qualquer campo salva a refeição. Na fase de captura, para o Enter
+      // dos campos (adicionar alimento, analisar texto) não disparar junto.
+      onKeyDownCapture={(e) => {
+        const alvo = e.target as HTMLElement
+        if (e.key !== "Enter" || !(e.ctrlKey || e.metaKey) || !alvo.matches("input, textarea, select")) return
+        if (alvo.closest(".fixed")) return // ponytail: dentro dos modais (overlay fixed) o atalho não vale
+        e.preventDefault()
+        e.stopPropagation()
+        handleSave()
+      }}
+    >
       {/* Header */}
       <header className="bg-white border-b border-slate-200 px-4 sm:px-8 py-6">
         <div className="max-w-6xl mx-auto">
