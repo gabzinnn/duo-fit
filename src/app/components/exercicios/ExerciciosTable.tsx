@@ -6,6 +6,7 @@ import { useAuth } from "@/context/AuthContext"
 import { Input, Button } from "@/app/components/ui"
 import { deleteExercicio, updateExercicio, type ExercicioData } from "@/app/actions/exercicios"
 import type { TipoExercicio } from "@/generated/prisma/client"
+import { useEscape } from "@/utils/teclado"
 
 interface ExerciciosTableProps {
   data: ExercicioData[]
@@ -174,6 +175,11 @@ export function ExerciciosTable({ data, filterText }: ExerciciosTableProps) {
   }
 
   // Calculate estimated points for edit form
+  useEscape(!isPending && (exercicioToDelete || exercicioToEdit) && (() => {
+    setExercicioToDelete(null)
+    handleCloseEdit()
+  }))
+
   const calcularPontosEdit = () => {
     if (editTipo === "ACADEMIA") return 2
     if (editTipo === "CARDIO") return Math.floor(editDuracao / 30)
@@ -343,6 +349,7 @@ export function ExerciciosTable({ data, filterText }: ExerciciosTableProps) {
                     variant="danger"
                     size="sm"
                     onClick={handleDelete}
+                    autoFocus
                     isLoading={isPending}
                     leftIcon={<span className="material-symbols-outlined text-sm">delete</span>}
                   >
@@ -358,7 +365,13 @@ export function ExerciciosTable({ data, filterText }: ExerciciosTableProps) {
       {/* Edit Modal */}
       {exercicioToEdit && (
         <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50 p-4">
-          <div className="bg-white rounded-2xl shadow-2xl max-w-lg w-full animate-in fade-in zoom-in-95 duration-200">
+          <form
+            className="bg-white rounded-2xl shadow-2xl max-w-lg w-full animate-in fade-in zoom-in-95 duration-200"
+            onSubmit={(e) => {
+              e.preventDefault()
+              handleEdit()
+            }}
+          >
             {/* Header */}
             <div className="flex items-center justify-between p-6 border-b border-slate-200">
               <h3 className="text-lg font-bold text-slate-900 flex items-center gap-2">
@@ -368,6 +381,7 @@ export function ExerciciosTable({ data, filterText }: ExerciciosTableProps) {
               <button
                 type="button"
                 onClick={handleCloseEdit}
+                aria-label="Fechar"
                 className="p-2 rounded-lg text-slate-400 hover:text-slate-600 hover:bg-slate-100 transition-colors cursor-pointer"
               >
                 <span className="material-symbols-outlined">close</span>
@@ -407,6 +421,7 @@ export function ExerciciosTable({ data, filterText }: ExerciciosTableProps) {
                 <label className="text-sm font-semibold text-slate-700">Nome do exercício</label>
                 <Input
                   placeholder="Ex: Corrida 5km, Treino A"
+                  autoFocus
                   value={editNome}
                   onChange={(e) => setEditNome(e.target.value)}
                   leftIcon={<span className="material-symbols-outlined">fitness_center</span>}
@@ -455,19 +470,20 @@ export function ExerciciosTable({ data, filterText }: ExerciciosTableProps) {
               <Button
                 variant="ghost"
                 onClick={handleCloseEdit}
+                type="button"
                 disabled={isPending}
               >
                 Cancelar
               </Button>
               <Button
-                onClick={handleEdit}
+                type="submit"
                 isLoading={isPending}
                 leftIcon={<span className="material-symbols-outlined">check</span>}
               >
                 Salvar alterações
               </Button>
             </div>
-          </div>
+          </form>
         </div>
       )}
     </>

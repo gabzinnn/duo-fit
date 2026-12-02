@@ -5,8 +5,9 @@ import Link from "next/link"
 import { useRouter } from "next/navigation"
 import { TipoRefeicao } from "@/generated/prisma/client"
 import type { AlimentoItem } from "@/app/actions/alimentacao"
-import { excluirRefeicao, excluirAlimentoRefeicao, editarQuantidadeAlimento } from "@/app/actions/editar-refeicao-historico"
+import { excluirRefeicao, excluirAlimentoRefeicao, editarQuantidadeAlimento, moverAlimentoRefeicao } from "@/app/actions/editar-refeicao-historico"
 import { MEAL_ICONS } from "@/app/components/alimentacao/mealIcons"
+import { useEscape } from "@/utils/teclado"
 
 interface MealCardProps {
   refeicaoId: number
@@ -16,7 +17,15 @@ interface MealCardProps {
   horario: string
   totalCalorias: number
   alimentos: AlimentoItem[]
+  // Todas as refeições do dia (inclusive esta), para o "mover para". id 0 = tipo fixo ainda vazio
+  destinos?: DestinoRefeicao[]
   onDataChange?: () => void
+}
+
+export interface DestinoRefeicao {
+  id: number
+  tipo: TipoRefeicao
+  nome?: string | null
 }
 
 const TIPO_CONFIG: Record<TipoRefeicao, {
@@ -65,6 +74,7 @@ export function MealCard({
   horario,
   totalCalorias,
   alimentos,
+  destinos = [],
   onDataChange,
 }: MealCardProps) {
   const router = useRouter()
@@ -81,6 +91,9 @@ export function MealCard({
   const [deleteAlimentoModal, setDeleteAlimentoModal] = useState<{ id: number; nome: string } | null>(null)
   const [editAlimentoModal, setEditAlimentoModal] = useState<{ id: number; nome: string; quantidade: number } | null>(null)
   const [editQuantidade, setEditQuantidade] = useState("")
+  // "" = manter nesta refeição; "r:<id>" = refeição existente; "t:<tipo>" = tipo fixo ainda vazio
+  const [editDestino, setEditDestino] = useState("")
+  const outrosDestinos = destinos.filter((d) => d.id !== refeicaoId || d.tipo !== tipo)
 
   const handleDeleteMeal = () => {
     if (refeicaoId <= 0) return
@@ -105,12 +118,27 @@ export function MealCard({
     const quantidade = parseFloat(editQuantidade)
     if (isNaN(quantidade) || quantidade <= 0) return
     startTransition(async () => {
-      await editarQuantidadeAlimento(editAlimentoModal.id, quantidade)
-      setEditAlimentoModal(null)
-      setEditQuantidade("")
+      if (quantidade !== editAlimentoModal.quantidade) await editarQuantidadeAlimento(editAlimentoModal.id, quantidade)
+      if (editDestino) {
+        const [modo, valor] = editDestino.split(":")
+        await moverAlimentoRefeicao(
+          editAlimentoModal.id,
+          modo === "r" ? { refeicaoId: Number(valor) } : { tipo: valor as Exclude<TipoRefeicao, "OUTRO"> }
+        )
+      }
+      fecharModais()
       onDataChange?.()
     })
   }
+
+  const fecharModais = () => {
+    setShowDeleteMealModal(false)
+    setDeleteAlimentoModal(null)
+    setEditAlimentoModal(null)
+    setEditQuantidade("")
+    setEditDestino("")
+  }
+  useEscape(!isPending && (showDeleteMealModal || deleteAlimentoModal || editAlimentoModal) && fecharModais)
 
   return (
     <>
@@ -140,6 +168,7 @@ export function MealCard({
               </button>
               <button
                 onClick={handleDeleteMeal}
+                autoFocus
                 disabled={isPending}
                 className="flex-1 px-4 py-2 rounded-lg bg-red-600 text-white font-medium hover:bg-red-700 transition-colors cursor-pointer disabled:opacity-50"
               >
@@ -176,6 +205,7 @@ export function MealCard({
               </button>
               <button
                 onClick={handleDeleteAlimento}
+                autoFocus
                 disabled={isPending}
                 className="flex-1 px-4 py-2 rounded-lg bg-red-600 text-white font-medium hover:bg-red-700 transition-colors cursor-pointer disabled:opacity-50"
               >
@@ -195,27 +225,45 @@ export function MealCard({
                 <span className="material-symbols-outlined text-primary">edit</span>
               </div>
               <div>
-                <h3 className="font-bold text-slate-900">Editar quantidade</h3>
+                <h3 className="font-bold text-slate-900">Editar alimento</h3>
                 <p className="text-sm text-slate-500">{editAlimentoModal.nome}</p>
               </div>
             </div>
             <div className="mb-4">
-              <label className="block text-sm font-medium text-slate-700 mb-1">Nova quantidade</label>
+              <label htmlFor={`qtd-${editAlimentoModal.id}`} className="block text-sm font-medium text-slate-700 mb-1">Quantidade</label>
               <input
+                id={`qtd-${editAlimentoModal.id}`}
                 type="number"
                 value={editQuantidade}
                 onChange={(e) => setEditQuantidade(e.target.value)}
                 placeholder={String(editAlimentoModal.quantidade)}
+                onKeyDown={(e) => e.key === "Enter" && handleEditAlimento()}
                 className="w-full px-4 py-2 rounded-lg border border-slate-300 focus:ring-2 focus:ring-primary focus:border-primary outline-none"
                 autoFocus
               />
             </div>
+            {outrosDestinos.length > 0 && (
+              <div className="mb-4">
+                <label htmlFor={`destino-${editAlimentoModal.id}`} className="block text-sm font-medium text-slate-700 mb-1">Refeição</label>
+                <select
+                  id={`destino-${editAlimentoModal.id}`}
+                  value={editDestino}
+                  onChange={(e) => setEditDestino(e.target.value)}
+                  onKeyDown={(e) => e.key === "Enter" && handleEditAlimento()}
+                  className="w-full px-4 py-2 rounded-lg border border-slate-300 bg-white focus:ring-2 focus:ring-primary focus:border-primary outline-none cursor-pointer"
+                >
+                  <option value="">{titulo} (atual)</option>
+                  {outrosDestinos.map((d) => (
+                    <option key={`${d.tipo}-${d.id}`} value={d.id > 0 ? `r:${d.id}` : `t:${d.tipo}`}>
+                      Mover para {d.nome || TIPO_CONFIG[d.tipo].label}
+                    </option>
+                  ))}
+                </select>
+              </div>
+            )}
             <div className="flex gap-3">
               <button
-                onClick={() => {
-                  setEditAlimentoModal(null)
-                  setEditQuantidade("")
-                }}
+                onClick={fecharModais}
                 disabled={isPending}
                 className="flex-1 px-4 py-2 rounded-lg border border-slate-300 text-slate-700 font-medium hover:bg-slate-50 transition-colors cursor-pointer"
               >
@@ -325,7 +373,7 @@ export function MealCard({
                           setEditQuantidade(String(alimento.quantidade))
                         }}
                         className="p-1.5 rounded-lg text-slate-400 hover:text-primary hover:bg-primary/10 transition-colors cursor-pointer"
-                        title="Editar quantidade"
+                        title="Editar alimento"
                       >
                         <span className="material-symbols-outlined text-lg">edit</span>
                       </button>

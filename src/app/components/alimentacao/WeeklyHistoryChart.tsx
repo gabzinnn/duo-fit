@@ -3,6 +3,7 @@
 import { useState } from "react"
 import type { DiaHistorico } from "@/app/actions/alimentacao"
 import type { CorUsuario } from "@/generated/prisma/client"
+import { ativarComTeclado } from "@/utils/teclado"
 
 interface WeeklyHistoryChartProps {
   data: DiaHistorico[]
@@ -109,6 +110,11 @@ function BarItem({
         ${isFuturo ? "opacity-30" : ""}
       `}
       onClick={onSelect}
+      role="button"
+      tabIndex={isFuturo ? -1 : 0}
+      aria-pressed={isSelected}
+      aria-label={`${isHoje ? "Hoje" : diaSemana}: ${usuarioNome} ${usuario}%, ${rivalNome} ${rival}%`}
+      onKeyDown={ativarComTeclado(onSelect)}
     >
       {/* Tooltip */}
       {isSelected && !isFuturo && (

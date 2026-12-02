@@ -7,6 +7,7 @@ import {
   type ParametroEvolucao,
 } from "@/app/actions/evolucao"
 import { PARAMETROS_PADRAO } from "@/utils/evolucao"
+import { useEscape } from "@/utils/teclado"
 
 const inputCls = "w-full px-3 py-2 rounded-lg border border-slate-200 text-sm text-slate-900 focus:outline-none focus:ring-2 focus:ring-primary/40"
 
@@ -14,6 +15,7 @@ const inputCls = "w-full px-3 py-2 rounded-lg border border-slate-200 text-sm te
 const parseNum = (s: string) => (s.trim() === "" ? null : Number(s.replace(",", ".")))
 
 function Modal({ titulo, onClose, children }: { titulo: string; onClose: () => void; children: ReactNode }) {
+  useEscape(onClose)
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
       <div className="absolute inset-0 bg-black/50 backdrop-blur-sm" onClick={onClose} />
@@ -84,7 +86,7 @@ export function MedicaoModal({ usuarioId, parametros, dataInicial, onClose, onSa
             className={inputCls}
           />
         </label>
-        {parametros.map((p) => (
+        {parametros.map((p, i) => (
           <label key={p.id} className="flex flex-col gap-1 text-sm font-medium text-slate-700">
             {p.nome} <span className="sr-only">em</span>
             <div className="relative">
@@ -94,6 +96,8 @@ export function MedicaoModal({ usuarioId, parametros, dataInicial, onClose, onSa
                 placeholder="—"
                 value={valores[p.id] ?? ""}
                 onChange={(e) => setValores((v) => ({ ...v, [p.id]: e.target.value }))}
+                autoFocus={i === 0}
+                onKeyDown={(e) => e.key === "Enter" && !invalido && !salvando && salvar()}
                 className={`${inputCls} pr-12`}
               />
               <span className="absolute right-3 top-1/2 -translate-y-1/2 text-xs text-slate-400">{p.unidade}</span>
@@ -138,6 +142,7 @@ export function ParametrosModal({ usuarioId, parametros, onClose, onMudou }: Par
       inputMode="decimal"
       placeholder="Meta"
       defaultValue={p.meta ?? ""}
+      onKeyDown={(e) => e.key === "Enter" && e.currentTarget.blur()}
       onBlur={(e) => {
         const meta = parseNum(e.target.value)
         if (meta !== p.meta && (meta === null || Number.isFinite(meta))) executar(() => atualizarMeta(usuarioId, p.id, meta))

@@ -12,6 +12,7 @@ import {
 } from "@/utils/evolucao"
 import { EvolucaoChart, type SerieEvolucao } from "./EvolucaoChart"
 import { EvolucaoChat } from "./EvolucaoChat"
+import { BodyMap } from "./BodyMap"
 import { MedicaoModal, ParametrosModal } from "./EvolucaoModais"
 
 type Modo = "eu" | "parceiro" | "comparar"
@@ -155,7 +156,14 @@ export function EvolucaoContent() {
                     )}
                   </div>
                 </div>
-                {usuario && <EvolucaoChat usuarioId={usuario.id} incluirParceiro={modo !== "eu"} />}
+                <div className="flex flex-col gap-6">
+                  <BodyMap
+                    usuarios={(modo === "comparar" ? [eu, parceiro] : [alvo]).filter((u) => !!u)}
+                    selecionado={atual ? idComparavel(atual) : null}
+                    onSelect={setSelecionado}
+                  />
+                  {usuario && <EvolucaoChat usuarioId={usuario.id} incluirParceiro={modo !== "eu"} />}
+                </div>
               </div>
             </>
           )}
@@ -260,6 +268,7 @@ function ResumoCards({ u, editavel, mostrarNome, onMudou }: { u: UsuarioEvolucao
                     type="number"
                     placeholder="cm"
                     defaultValue={u.altura ?? ""}
+                    onKeyDown={(e) => e.key === "Enter" && e.currentTarget.blur()}
                     onBlur={(e) => {
                       const v = e.target.value ? Number(e.target.value) : null
                       if (v !== u.altura && (v === null || (v > 50 && v < 250))) atualizarAltura(u.id, v).then(onMudou)

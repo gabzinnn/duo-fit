@@ -3,6 +3,7 @@
 import { useState, useMemo } from "react"
 import { criarAlimento } from "@/app/actions/refeicao"
 import { Button } from "@/app/components/ui"
+import { useEscape } from "@/utils/teclado"
 
 interface CreateFoodModalProps {
   isOpen: boolean
@@ -41,6 +42,8 @@ export function CreateFoodModal({ isOpen, onClose, onCreated }: CreateFoodModalP
       gorduras: Math.round(((Number(gorduras) || 0) * multiplier) * 10) / 10,
     }
   }, [porcaoBase, calorias, proteinas, carboidratos, gorduras])
+
+  useEscape(isOpen && onClose)
 
   const resetForm = () => {
     setNome("")
@@ -119,6 +122,7 @@ export function CreateFoodModal({ isOpen, onClose, onCreated }: CreateFoodModalP
           <button
             type="button"
             onClick={onClose}
+            aria-label="Fechar"
             className="p-2 text-slate-400 hover:text-slate-600 rounded-lg hover:bg-slate-100 transition-colors cursor-pointer"
           >
             <span className="material-symbols-outlined">close</span>
@@ -133,6 +137,7 @@ export function CreateFoodModal({ isOpen, onClose, onCreated }: CreateFoodModalP
             <input
               type="text"
               placeholder="Ex: Peito de frango grelhado"
+              autoFocus
               value={nome}
               onChange={(e) => setNome(e.target.value)}
               required

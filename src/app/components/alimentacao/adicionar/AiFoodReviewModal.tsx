@@ -3,6 +3,7 @@
 import { useState } from "react"
 import { Button } from "@/app/components/ui"
 import type { AlimentoAnalisado } from "@/app/actions/analisar-foto"
+import { useEscape } from "@/utils/teclado"
 
 interface AiFoodReviewModalProps {
   foods: AlimentoAnalisado[]
@@ -37,6 +38,8 @@ export function AiFoodReviewModal({ foods, onConfirm, onClose }: AiFoodReviewMod
       update(index, { quantidade: newQty })
     }
   }
+
+  useEscape(onClose)
 
   const remove = (index: number) => {
     setItems((prev) => prev.filter((_, i) => i !== index))
@@ -75,12 +78,20 @@ export function AiFoodReviewModal({ foods, onConfirm, onClose }: AiFoodReviewMod
     <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
       <div className="absolute inset-0 bg-black/50 backdrop-blur-sm" onClick={onClose} />
 
-      <div className="relative bg-white rounded-2xl shadow-xl w-full max-w-md p-6 z-10 max-h-[90vh] overflow-y-auto">
+      {/* form: Enter em qualquer campo adiciona à refeição */}
+      <form
+        className="relative bg-white rounded-2xl shadow-xl w-full max-w-md p-6 z-10 max-h-[90vh] overflow-y-auto"
+        onSubmit={(e) => {
+          e.preventDefault()
+          if (items.length) onConfirm(items)
+        }}
+      >
         <div className="flex items-center justify-between mb-1">
           <h2 className="text-xl font-bold text-slate-900">Alimentos detectados</h2>
           <button
             type="button"
             onClick={onClose}
+            aria-label="Fechar"
             className="p-2 text-slate-400 hover:text-slate-600 rounded-lg hover:bg-slate-100 transition-colors cursor-pointer"
           >
             <span className="material-symbols-outlined">close</span>
@@ -175,10 +186,9 @@ export function AiFoodReviewModal({ foods, onConfirm, onClose }: AiFoodReviewMod
 
         <div className="flex flex-col gap-3 mt-5">
           <Button
-            type="button"
+            type="submit"
             fullWidth
             disabled={items.length === 0}
-            onClick={() => onConfirm(items)}
             leftIcon={<span className="material-symbols-outlined text-lg">add</span>}
           >
             Adicionar à refeição
@@ -187,7 +197,7 @@ export function AiFoodReviewModal({ foods, onConfirm, onClose }: AiFoodReviewMod
             Cancelar
           </Button>
         </div>
-      </div>
+      </form>
     </div>
   )
 }

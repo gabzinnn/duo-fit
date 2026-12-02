@@ -7,6 +7,7 @@ import { excluirRefeicao, excluirAlimentoRefeicao, editarQuantidadeAlimento } fr
 import { TipoRefeicao } from "@/generated/prisma/client"
 import { useAuth } from "@/context/AuthContext"
 import { MEAL_ICONS } from "@/app/components/alimentacao/mealIcons"
+import { useEscape } from "@/utils/teclado"
 
 interface HistoricoRefeicaoTableProps {
   data: RefeicaoHistorico[]
@@ -200,6 +201,12 @@ export function HistoricoRefeicaoTable({ data, filterText, diasInvalidos }: Hist
     })
   }
 
+  useEscape(!isPending && (deleteConfirm || editingAlimento) && (() => {
+    setDeleteConfirm(null)
+    setEditingAlimento(null)
+    setEditQuantidade("")
+  }))
+
   if (dayGroups.length === 0) {
     return (
       <div className="bg-white rounded-xl shadow-sm border border-slate-200 py-12 text-center text-slate-500">
@@ -240,6 +247,7 @@ export function HistoricoRefeicaoTable({ data, filterText, diasInvalidos }: Hist
               </button>
               <button
                 onClick={handleConfirmDelete}
+                autoFocus
                 disabled={isPending}
                 className="flex-1 px-4 py-2 rounded-lg bg-red-600 text-white font-medium hover:bg-red-700 transition-colors cursor-pointer disabled:opacity-50"
               >
@@ -270,6 +278,7 @@ export function HistoricoRefeicaoTable({ data, filterText, diasInvalidos }: Hist
                 value={editQuantidade}
                 onChange={(e) => setEditQuantidade(e.target.value)}
                 placeholder={String(editingAlimento.quantidade)}
+                onKeyDown={(e) => e.key === "Enter" && handleSaveQuantidade()}
                 className="w-full px-4 py-2 rounded-lg border border-slate-300 focus:ring-2 focus:ring-primary focus:border-primary outline-none"
                 autoFocus
               />
@@ -495,7 +504,7 @@ export function HistoricoRefeicaoTable({ data, filterText, diasInvalidos }: Hist
                                   </span>
                                   {/* Edit/Delete buttons - show on hover or always on mobile */}
                                   {refeicao.usuarioId === usuario?.id && (
-                                    <div className="flex gap-1 opacity-0 group-hover:opacity-100 transition-opacity sm:opacity-100">
+                                    <div className="flex gap-1 opacity-0 group-hover:opacity-100 group-focus-within:opacity-100 transition-opacity sm:opacity-100">
                                       <button
                                         onClick={(e) => {
                                           e.stopPropagation()

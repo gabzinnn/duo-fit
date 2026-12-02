@@ -261,6 +261,7 @@ export function AddMealContent() {
         const alvo = e.target as HTMLElement
         if (e.key !== "Enter" || !(e.ctrlKey || e.metaKey) || !alvo.matches("input, textarea, select")) return
         if (alvo.closest(".fixed")) return // ponytail: dentro dos modais (overlay fixed) o atalho não vale
+        if (alvo.closest("form")) return // editando um item: o Enter confirma o item primeiro, senão a edição se perde
         e.preventDefault()
         e.stopPropagation()
         handleSave()

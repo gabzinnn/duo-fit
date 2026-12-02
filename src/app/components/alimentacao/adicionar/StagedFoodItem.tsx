@@ -1,6 +1,6 @@
 "use client"
 
-import { useState } from "react"
+import { useEffect, useRef, useState } from "react"
 import { calcularMultiplicador } from "@/utils/calcular-multiplicador"
 import { atualizarValoresAlimento } from "@/app/actions/refeicao"
 
@@ -35,6 +35,14 @@ export function StagedFoodItem({ item, onRemove, onUpdate }: StagedFoodItemProps
   const [baseCarboidratos, setBaseCarboidratos] = useState(item.carboidratos)
   const [baseGorduras, setBaseGorduras] = useState(item.gorduras)
   const [salvarNoAlimento, setSalvarNoAlimento] = useState(true)
+
+  // Ao sair da edição, devolve o foco para a linha (senão o teclado "se perde" no topo da página)
+  const linhaRef = useRef<HTMLDivElement>(null)
+  const editou = useRef(false)
+  useEffect(() => {
+    if (isEditing) editou.current = true
+    else if (editou.current) linhaRef.current?.focus()
+  }, [isEditing])
 
   // Check if unit uses weight-based calculation (g, ml)
   const isWeightUnit = (unit: string) => unit === "g" || unit === "ml"
@@ -110,7 +118,15 @@ export function StagedFoodItem({ item, onRemove, onUpdate }: StagedFoodItemProps
 
   if (isEditing) {
     return (
-      <div className="bg-white p-4 rounded-xl border-2 border-primary shadow-lg">
+      <form
+        className="bg-white p-4 rounded-xl border-2 border-primary shadow-lg"
+        // Enter em qualquer campo confirma; Esc cancela
+        onSubmit={(e) => {
+          e.preventDefault()
+          handleSave()
+        }}
+        onKeyDown={(e) => e.key === "Escape" && handleCancel()}
+      >
         <div className="flex items-center gap-2 mb-4">
           <div className="w-10 h-10 rounded-lg bg-primary/10 flex items-center justify-center text-primary shrink-0">
             <span className="material-symbols-outlined text-xl">edit</span>
@@ -129,6 +145,8 @@ export function StagedFoodItem({ item, onRemove, onUpdate }: StagedFoodItemProps
               step={isWeightUnit(editUnidade) ? "1" : "0.5"}
               value={editQuantidade}
               onChange={(e) => setEditQuantidade(Number(e.target.value) || 0)}
+              onFocus={(e) => e.target.select()}
+              autoFocus
               className="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-lg 
                 focus:ring-2 focus:ring-primary/50 focus:border-primary outline-none text-slate-900 text-center text-lg font-semibold"
             />
@@ -253,8 +271,7 @@ export function StagedFoodItem({ item, onRemove, onUpdate }: StagedFoodItemProps
             Cancelar
           </button>
           <button
-            type="button"
-            onClick={handleSave}
+            type="submit"
             className="flex-1 px-4 py-2.5 text-white bg-primary rounded-lg 
               hover:bg-primary-dark transition-colors font-medium cursor-pointer
               flex items-center justify-center gap-2"
@@ -263,14 +280,27 @@ export function StagedFoodItem({ item, onRemove, onUpdate }: StagedFoodItemProps
             OK
           </button>
         </div>
-      </div>
+      </form>
     )
   }
 
   return (
     <div 
       className="bg-white p-4 rounded-xl border border-slate-200 shadow-sm flex items-center gap-4 group hover:border-primary/50 transition-colors cursor-pointer"
+      ref={linhaRef}
+      role="button"
+      tabIndex={0}
+      aria-label={`Editar ${item.nome}`}
       onClick={handleStartEdit}
+      onKeyDown={(e) => {
+        if (e.target !== e.currentTarget) return
+        if (e.key === "Enter" || e.key === " ") {
+          e.preventDefault()
+          handleStartEdit()
+        } else if (e.key === "Delete") {
+          onRemove(item.id)
+        }
+      }}
     >
       <div className="w-12 h-12 rounded-lg bg-primary/10 flex items-center justify-center text-primary shrink-0">
         <span className="material-symbols-outlined">restaurant</span>
@@ -283,7 +313,7 @@ export function StagedFoodItem({ item, onRemove, onUpdate }: StagedFoodItemProps
       </div>
       <div className="text-right">
         <span className="block font-bold text-slate-900">{displayCalorias} kcal</span>
-        <div className="flex gap-2 opacity-0 group-hover:opacity-100 transition-opacity">
+        <div className="flex gap-2 opacity-0 group-hover:opacity-100 group-focus-within:opacity-100 transition-opacity">
           <button
             type="button"
             onClick={(e) => {

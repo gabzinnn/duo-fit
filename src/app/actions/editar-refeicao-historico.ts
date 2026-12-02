@@ -2,6 +2,7 @@
 
 import prisma from "@/lib/prisma"
 import { revalidatePath } from "next/cache"
+import type { TipoRefeicao } from "@/generated/prisma/client"
 
 const PONTOS_META_CALORIAS = 2
 
@@ -271,6 +272,69 @@ export async function editarQuantidadeAlimento(alimentoRefeicaoId: number, novaQ
 
     // Recalculate daily totals
     await recalcularDiario(alimentoRefeicao.refeicao.usuarioId, alimentoRefeicao.refeicao.data)
+
+    revalidatePath("/alimentacao/historico")
+    revalidatePath("/alimentacao")
+    revalidatePath("/home")
+
+    return { success: true }
+}
+
+// Refaz os totais de uma refeição a partir dos itens; apaga a refeição se ficou vazia
+async function recalcularTotaisRefeicao(refeicaoId: number) {
+    const t = await prisma.alimentoRefeicao.aggregate({
+        where: { refeicaoId },
+        _sum: { calorias: true, proteinas: true, carboidratos: true, gorduras: true },
+        _count: true,
+    })
+    if (!t._count) return prisma.refeicao.delete({ where: { id: refeicaoId } })
+    return prisma.refeicao.update({
+        where: { id: refeicaoId },
+        data: {
+            totalCalorias: t._sum.calorias ?? 0,
+            totalProteinas: t._sum.proteinas ?? 0,
+            totalCarbos: t._sum.carboidratos ?? 0,
+            totalGorduras: t._sum.gorduras ?? 0,
+        },
+    })
+}
+
+const chaveDia = (d: Date) => d.toLocaleDateString("en-CA", { timeZone: "America/Sao_Paulo" })
+
+/**
+ * Move um alimento para outra refeição do mesmo dia.
+ * Destino por id (refeição existente) ou por tipo (Café/Almoço/Lanche/Jantar ainda vazio: cria a refeição).
+ */
+export async function moverAlimentoRefeicao(
+    alimentoRefeicaoId: number,
+    destino: { refeicaoId: number } | { tipo: Exclude<TipoRefeicao, "OUTRO"> }
+) {
+    const item = await prisma.alimentoRefeicao.findUnique({
+        where: { id: alimentoRefeicaoId },
+        include: { refeicao: { select: { id: true, usuarioId: true, data: true } } },
+    })
+    if (!item) return { success: false, error: "Item não encontrado" }
+    const origem = item.refeicao
+
+    let destinoId: number
+    if ("refeicaoId" in destino) {
+        const alvo = await prisma.refeicao.findUnique({ where: { id: destino.refeicaoId }, select: { usuarioId: true, data: true } })
+        if (!alvo || alvo.usuarioId !== origem.usuarioId || chaveDia(alvo.data) !== chaveDia(origem.data)) {
+            return { success: false, error: "Refeição de destino inválida" }
+        }
+        destinoId = destino.refeicaoId
+    } else {
+        const criada = await prisma.refeicao.create({
+            data: { usuarioId: origem.usuarioId, tipo: destino.tipo, data: origem.data },
+        })
+        destinoId = criada.id
+    }
+    if (destinoId === origem.id) return { success: true }
+
+    await prisma.alimentoRefeicao.update({ where: { id: alimentoRefeicaoId }, data: { refeicaoId: destinoId } })
+    await recalcularTotaisRefeicao(origem.id)
+    await recalcularTotaisRefeicao(destinoId)
+    // ponytail: mesmo dia, então o total diário (CaloriasDiarias/pontos) não muda; sem recalcularDiario
 
     revalidatePath("/alimentacao/historico")
     revalidatePath("/alimentacao")

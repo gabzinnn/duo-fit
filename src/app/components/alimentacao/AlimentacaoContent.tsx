@@ -55,6 +55,7 @@ export function AlimentacaoContent() {
   }, [usuario?.id, selectedDateKey, refreshKey])
 
   const dataCapitalizada = formatSelectedDate()
+  const destinos = [...data.refeicoes, ...data.refeicoesExtras].map(({ id, tipo, nome }) => ({ id, tipo, nome }))
 
   return (
     <div className="flex-1 flex flex-col h-full overflow-hidden">
@@ -143,6 +144,7 @@ export function AlimentacaoContent() {
                   horario={refeicao.horario}
                   totalCalorias={refeicao.totalCalorias}
                   alimentos={refeicao.alimentos}
+                  destinos={destinos}
                   onDataChange={triggerRefresh}
                 />
               ))}
@@ -165,6 +167,7 @@ export function AlimentacaoContent() {
                   horario={refeicao.horario}
                   totalCalorias={refeicao.totalCalorias}
                   alimentos={refeicao.alimentos}
+                  destinos={destinos}
                   onDataChange={triggerRefresh}
                 />
               ))}

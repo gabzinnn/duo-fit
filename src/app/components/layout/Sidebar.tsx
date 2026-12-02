@@ -4,6 +4,7 @@ import { useState } from "react"
 import Link from "next/link"
 import { usePathname } from "next/navigation"
 import { useAuth } from "@/context/AuthContext"
+import { useEscape } from "@/utils/teclado"
 
 interface NavItem {
   href: string
@@ -22,6 +23,7 @@ export function Sidebar() {
   const pathname = usePathname()
   const { usuario, logout } = useAuth()
   const [mobileOpen, setMobileOpen] = useState(false)
+  useEscape(mobileOpen && (() => setMobileOpen(false)))
 
   const isActive = (href: string) => pathname === href
 
@@ -109,6 +111,8 @@ export function Sidebar() {
         </div>
         <button
           onClick={() => setMobileOpen(!mobileOpen)}
+          aria-label={mobileOpen ? "Fechar menu" : "Abrir menu"}
+          aria-expanded={mobileOpen}
           className="p-2 rounded-lg hover:bg-slate-100 transition-colors cursor-pointer"
         >
           <span className="material-symbols-outlined text-2xl">
@@ -132,6 +136,8 @@ export function Sidebar() {
           "transition-transform duration-300",
           mobileOpen ? "translate-x-0" : "-translate-x-full",
         ].join(" ")}
+        // fechado fica fora da tela, mas o Tab ainda passaria pelos links
+        inert={!mobileOpen}
       >
         <SidebarContent />
       </aside>

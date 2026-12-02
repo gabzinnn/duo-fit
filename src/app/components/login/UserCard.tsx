@@ -16,8 +16,8 @@ export function UserCard({
 }: UserCardProps) {
   const buttonClasses = [
     "group relative flex flex-col items-center gap-3 p-4 rounded-3xl",
-    "transition-all duration-300 hover:bg-slate-50 focus:outline-none cursor-pointer",
-    !isSelected && "opacity-60 hover:opacity-100",
+    "transition-all duration-300 hover:bg-slate-50 cursor-pointer",
+    !isSelected && "opacity-60 hover:opacity-100 focus-visible:opacity-100",
   ]
     .filter(Boolean)
     .join(" ")
