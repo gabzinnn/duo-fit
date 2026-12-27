@@ -35,7 +35,7 @@ The easiest way to deploy your Next.js app is to use the [Vercel Platform](https
 
 Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
 
-## Assistente de IA e MCP
+## Valter (assistente de IA) e MCP
 
 Variáveis de ambiente:
 
@@ -45,6 +45,6 @@ Variáveis de ambiente:
 
 As consultas e gráficos usam o papel `duofit_leitura`, criado em `prisma/migrations/20261226120000_leitura_assistente`.
 
-O servidor MCP fica em `/api/mcp` (Streamable HTTP, cabeçalho `Authorization: Bearer <token>`). Cada pessoa copia a URL e o token na tela Assistente.
+O servidor MCP fica em `/api/mcp` (Streamable HTTP, cabeçalho `Authorization: Bearer <token>`). Cada pessoa copia a URL e o token na tela Valter (`/assistente`).
 
 Testes: `npx tsx src/lib/assistente/assistente.test.ts`

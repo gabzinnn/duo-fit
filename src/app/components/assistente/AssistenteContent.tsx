@@ -101,7 +101,7 @@ export function AssistenteContent() {
   return (
     <div className="flex-1 min-h-0 w-full max-w-3xl mx-auto flex flex-col p-4 lg:p-8 gap-4">
       <header>
-        <h1 className="text-2xl font-bold text-slate-900">Assistente</h1>
+        <h1 className="text-2xl font-bold text-slate-900">Valter</h1>
         <p className="text-sm text-slate-500">Registre refeições e exercícios, adicione alimentos ou peça gráficos</p>
       </header>
 

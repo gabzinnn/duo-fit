@@ -34,7 +34,7 @@ export type RespostaAssistente =
     | { success: true; texto: string; graficos: GraficoAssistente[]; propostas: PropostaAssistente[] }
     | { success: false; error: string; semSessao?: boolean }
 
-const SEM_SESSAO = { success: false, error: "Entre de novo para usar o assistente.", semSessao: true } as const
+const SEM_SESSAO = { success: false, error: "Entre de novo para falar com o Valter.", semSessao: true } as const
 const MAX_RODADAS = 10
 const PALETA = ["#2b6cee", "#10b981", "#ef4444", "#0891b2", "#f97316", "#64748b"]
 const CORES_USUARIO = { AMARELO: "#ffb900", ROXO: "#9333ea" } // mesmas do ScoreChart
@@ -101,7 +101,7 @@ export async function conversar(historico: MensagemAssistente[]): Promise<Respos
 
         const hoje = hojeBrasil()
         const semana = new Date(hoje + "T12:00:00Z").toLocaleDateString("pt-BR", { weekday: "long", timeZone: "UTC" })
-        const system = `Você é o assistente do DuoFit, app de treino e alimentação de duas pessoas. Você fala com ${eu.nome} (usuarioId ${eu.id}).
+        const system = `Você é o Valter, assistente do DuoFit, app de treino e alimentação de duas pessoas. Você fala com ${eu.nome} (usuarioId ${eu.id}).
 Hoje é ${semana}, ${hoje}. Usuários: ${usuarios.map((u) => `${u.nome} (usuarioId ${u.id})`).join(", ")}.
 
 Registrar refeição: identifique dia, refeição e cada alimento com a quantidade dita. Chame buscar_alimento para cada um, em paralelo. Use o resultado LOCAL quando for a mesma comida; senão use um resultado público claramente correspondente ou pesquisar_macros, e envie em "novo". Se faltar a quantidade, estime uma porção típica e avise. Se não der para saber qual refeição é, pergunte.
