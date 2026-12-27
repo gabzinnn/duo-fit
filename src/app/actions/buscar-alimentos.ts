@@ -49,6 +49,8 @@ function normalizar(texto: string): string {
         .trim();
 }
 
+const PALAVRAS_VAZIAS = ['de', 'da', 'do', 'com', 'sem', 'e', 'ou', 'para'];
+
 // Tokeniza string em palavras
 function tokenizar(texto: string): string[] {
     return normalizar(texto)
@@ -141,7 +143,7 @@ function calcularRelevancia(nome: string, query: string): number {
 // Gera chave de deduplicação
 function gerarChaveDedup(nome: string): string {
     const toks = tokenizar(nome)
-        .filter(t => !['de', 'da', 'do', 'com', 'sem', 'e', 'ou', 'para'].includes(t))
+        .filter(t => !PALAVRAS_VAZIAS.includes(t))
         .slice(0, 3)
         .sort();
     return toks.join('|');
@@ -255,6 +257,10 @@ async function buscarFatSecret(query: string): Promise<AlimentoNormalizado[]> {
 
 // Busca local no banco (com contagem de uso do usuário em refeições passadas)
 async function buscarLocal(query: string, usuarioId: number): Promise<Array<AlimentoNormalizado & { usos: number }>> {
+    // Cada palavra em qualquer posição: "arroz cozido" acha "Arroz branco cozido"
+    const significativas = tokenizar(query).filter(t => !PALAVRAS_VAZIAS.includes(t));
+    const palavras = significativas.length ? significativas : [normalizar(query)];
+
     try {
         const alimentos = await prisma.$queryRaw<Array<{
             id: string;
@@ -276,7 +282,7 @@ async function buscarLocal(query: string, usuarioId: number): Promise<Array<Alim
                 WHERE r."usuarioId" = ${usuarioId}
                 GROUP BY ar."alimentoId"
             ) uso ON uso."alimentoId" = a.id
-            WHERE immutable_unaccent(lower(a.nome)) LIKE '%' || immutable_unaccent(lower(${query})) || '%'
+            WHERE (SELECT bool_and(immutable_unaccent(lower(a.nome)) LIKE '%' || p || '%') FROM unnest(${palavras}::text[]) p)
             ORDER BY
                 CASE WHEN immutable_unaccent(lower(a.nome)) = immutable_unaccent(lower(${query})) THEN 0
                      WHEN immutable_unaccent(lower(a.nome)) LIKE immutable_unaccent(lower(${query})) || '%' THEN 1
@@ -297,7 +303,8 @@ async function buscarLocal(query: string, usuarioId: number): Promise<Array<Alim
             pesoUnidade: a.pesoUnidade,
             usos: a.usos,
         }));
-    } catch {
+    } catch (error) {
+        console.error("Erro na busca local de alimentos:", error);
         return [];
     }
 }

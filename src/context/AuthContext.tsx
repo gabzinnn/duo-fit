@@ -2,6 +2,7 @@
 
 import { createContext, useContext, useState, useEffect, ReactNode, useCallback } from "react"
 import { useRouter } from "next/navigation"
+import { logoutAction } from "@/app/actions/auth"
 
 interface Usuario {
     id: number
@@ -51,6 +52,7 @@ export function AuthProvider({ children }: AuthProviderProps) {
     const logout = useCallback(() => {
         setUsuario(null)
         localStorage.removeItem(STORAGE_KEY)
+        logoutAction().catch(() => {}) // apaga o cookie de sessão
         router.push("/")
     }, [router])
 

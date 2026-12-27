@@ -1,6 +1,7 @@
 "use server"
 
 import prisma from "@/lib/prisma"
+import { calcularMultiplicador } from "@/utils/calcular-multiplicador"
 import { revalidatePath } from "next/cache"
 import type { TipoRefeicao } from "@/generated/prisma/client"
 
@@ -230,8 +231,7 @@ export async function editarQuantidadeAlimento(alimentoRefeicaoId: number, novaQ
     }
 
     // Calculate new values based on the base alimento (per 100g)
-    const isWeightUnit = alimentoRefeicao.unidade === "g" || alimentoRefeicao.unidade === "ml"
-    const multiplier = isWeightUnit ? novaQuantidade / 100 : novaQuantidade
+    const multiplier = calcularMultiplicador(novaQuantidade, alimentoRefeicao.unidade, alimentoRefeicao.alimento.pesoUnidade)
 
     const novasCalorias = alimentoRefeicao.alimento.calorias * multiplier
     const novasProteinas = alimentoRefeicao.alimento.proteinas * multiplier
