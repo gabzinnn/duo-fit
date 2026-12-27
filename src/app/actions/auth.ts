@@ -2,6 +2,7 @@
 
 import prisma from "@/lib/prisma"
 import bcrypt from "bcrypt"
+import { abrirSessao, fecharSessao } from "@/lib/sessao"
 import { CorUsuario } from "@/generated/prisma/client"
 
 export type LoginResult = {
@@ -47,6 +48,8 @@ export async function loginAction(
             return { success: false, error: "Senha incorreta" }
         }
 
+        await abrirSessao(usuario.id)
+
         // Return user without password
         return {
             success: true,
@@ -62,6 +65,10 @@ export async function loginAction(
         console.error("Erro no login:", error)
         return { success: false, error: "Erro ao realizar login" }
     }
+}
+
+export async function logoutAction() {
+    await fecharSessao()
 }
 
 // Get users for selection (without password)

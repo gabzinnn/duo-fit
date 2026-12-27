@@ -1,6 +1,7 @@
 "use client"
 
-import { useState, useRef } from "react"
+import { useState } from "react"
+import { useGravador } from "@/utils/useGravador"
 import { analisarPromptRefeicao } from "@/app/actions/analisar-prompt"
 import type { AlimentoAnalisado } from "@/app/actions/analisar-foto"
 import { AiFoodReviewModal } from "./AiFoodReviewModal"
@@ -9,24 +10,12 @@ interface PromptAnalyzerProps {
   onFoodsConfirmed: (foods: AlimentoAnalisado[]) => void
 }
 
-function blobToDataURL(blob: Blob): Promise<string> {
-  return new Promise((resolve, reject) => {
-    const reader = new FileReader()
-    reader.onload = () => resolve(reader.result as string)
-    reader.onerror = reject
-    reader.readAsDataURL(blob)
-  })
-}
-
 export function PromptAnalyzer({ onFoodsConfirmed }: PromptAnalyzerProps) {
   const [texto, setTexto] = useState("")
   const [analyzing, setAnalyzing] = useState(false)
-  const [recording, setRecording] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const [detected, setDetected] = useState<AlimentoAnalisado[] | null>(null)
 
-  const recorderRef = useRef<MediaRecorder | null>(null)
-  const chunksRef = useRef<Blob[]>([])
 
   const runAnalysis = async (input: { texto?: string; audioBase64?: string; mimeType?: string }) => {
     setAnalyzing(true)
@@ -53,33 +42,13 @@ export function PromptAnalyzer({ onFoodsConfirmed }: PromptAnalyzerProps) {
     runAnalysis({ texto })
   }
 
-  const startRecording = async () => {
+  const { gravando: recording, iniciar, parar: stopRecording } = useGravador(
+    (audioBase64, mimeType) => runAnalysis({ audioBase64, mimeType }),
+    setError
+  )
+  const startRecording = () => {
     setError(null)
-    try {
-      const stream = await navigator.mediaDevices.getUserMedia({ audio: true })
-      const recorder = new MediaRecorder(stream)
-      chunksRef.current = []
-      recorder.ondataavailable = (e) => {
-        if (e.data.size > 0) chunksRef.current.push(e.data)
-      }
-      recorder.onstop = async () => {
-        stream.getTracks().forEach((t) => t.stop())
-        const blob = new Blob(chunksRef.current, { type: recorder.mimeType })
-        const dataURL = await blobToDataURL(blob)
-        const mimeType = (recorder.mimeType || "audio/webm").split(";")[0]
-        await runAnalysis({ audioBase64: dataURL, mimeType })
-      }
-      recorderRef.current = recorder
-      recorder.start()
-      setRecording(true)
-    } catch {
-      setError("Não foi possível acessar o microfone")
-    }
-  }
-
-  const stopRecording = () => {
-    recorderRef.current?.stop()
-    setRecording(false)
+    iniciar()
   }
 
   return (

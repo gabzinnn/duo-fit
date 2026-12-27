@@ -3,6 +3,7 @@
 import { revalidatePath } from "next/cache"
 import { unstable_noStore as noStore } from "next/cache"
 import prisma from "@/lib/prisma"
+import { calcularSequencia } from "@/utils/sequencia"
 import type { TipoExercicio } from "@/generated/prisma/client"
 
 export interface ExercicioData {
@@ -119,54 +120,25 @@ export async function createExercicio(data: {
         },
     })
 
-    // Update sequence (streak)
-    const sequencia = await prisma.sequencia.findUnique({
+    // Recalcula a sequência pelos dias com exercício, para que registrar um dia passado não a zere
+    const exerciciosDoUsuario = await prisma.exercicio.findMany({
         where: { usuarioId: data.usuarioId },
+        select: { data: true },
     })
-
-    if (sequencia) {
-        const ultimaData = sequencia.ultimaData
-        const ultimaDataKey = ultimaData.toISOString().split("T")[0]
-        const hojeKey = hoje.toISOString().split("T")[0]
-
-        // Calculate yesterday
-        const ontem = new Date(hoje)
-        ontem.setDate(ontem.getDate() - 1)
-        const ontemKey = ontem.toISOString().split("T")[0]
-
-        if (ultimaDataKey === hojeKey) {
-            // Already exercised today, no change
-        } else if (ultimaDataKey === ontemKey) {
-            // Exercised yesterday, increment streak
-            await prisma.sequencia.update({
-                where: { usuarioId: data.usuarioId },
-                data: {
-                    sequenciaAtual: { increment: 1 },
-                    maiorSequencia: Math.max(sequencia.maiorSequencia, sequencia.sequenciaAtual + 1),
-                    ultimaData: hoje,
-                },
-            })
-        } else {
-            // Streak broken, reset to 1
-            await prisma.sequencia.update({
-                where: { usuarioId: data.usuarioId },
-                data: {
-                    sequenciaAtual: 1,
-                    ultimaData: hoje,
-                },
-            })
-        }
-    } else {
-        // Create new sequence record
-        await prisma.sequencia.create({
-            data: {
-                usuarioId: data.usuarioId,
-                sequenciaAtual: 1,
-                maiorSequencia: 1,
-                ultimaData: hoje,
-            },
-        })
+    const { atual, maior, ultimoDia } = calcularSequencia(
+        exerciciosDoUsuario.map((e) => e.data.toLocaleDateString("en-CA", { timeZone: "America/Sao_Paulo" }))
+    )
+    const anterior = await prisma.sequencia.findUnique({ where: { usuarioId: data.usuarioId } })
+    const sequencia = {
+        sequenciaAtual: atual,
+        maiorSequencia: Math.max(maior, anterior?.maiorSequencia ?? 0),
+        ultimaData: new Date(ultimoDia + "T00:00:00.000Z"),
     }
+    await prisma.sequencia.upsert({
+        where: { usuarioId: data.usuarioId },
+        create: { usuarioId: data.usuarioId, ...sequencia },
+        update: sequencia,
+    })
 
     // Revalidate cache for exercises page
     revalidatePath("/exercicios")

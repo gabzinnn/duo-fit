@@ -14,19 +14,23 @@
     "db:seed": "tsx scripts/seed.ts"
   },
   "dependencies": {
+    "@anthropic-ai/sdk": "^1.25.0",
     "@google/generative-ai": "^0.24.1",
+    "@modelcontextprotocol/server": "^2.6.0",
     "@prisma/adapter-pg": "^7.2.0",
     "@prisma/client": "^7.2.0",
     "apexcharts": "^5.3.6",
     "bcrypt": "^6.0.0",
     "dotenv": "^17.2.3",
     "lucide-react": "^0.574.0",
+    "mcp-handler": "^2.6.0",
     "next": "16.1.1",
     "react": "19.2.3",
     "react-apexcharts": "^1.9.0",
     "react-data-table-component": "^7.7.0",
     "react-dom": "19.2.3",
-    "styled-components": "^6.1.19"
+    "styled-components": "^6.1.19",
+    "zod": "^4.6.7"
   },
   "devDependencies": {
     "@tailwindcss/postcss": "^4",
