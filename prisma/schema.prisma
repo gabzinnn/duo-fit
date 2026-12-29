@@ -61,6 +61,8 @@ model Usuario {
   desafiosComoPessoa1 Desafio[]         @relation("DesafioPessoa1")
   desafiosComoPessoa2 Desafio[]         @relation("DesafioPessoa2")
   parametros          ParametroUsuario[]
+  suplementos         Suplemento[]
+  limitesSuplemento   LimiteSuplemento[]
 }
 
 // ==========================
@@ -276,4 +278,52 @@ model Medicao {
   parametro ParametroUsuario @relation(fields: [parametroId], references: [id], onDelete: Cascade)
 
   @@unique([parametroId, data])
+}
+
+// ==========================
+// SUPLEMENTOS (só lembrete, não vale pontos)
+// ==========================
+
+enum EtapaSuplemento {
+  JEJUM
+  ALMOCO
+  JANTA
+  CEIA
+}
+
+// Uma linha por suplemento e etapa. Trocar ou remover encerra a linha (fim), e os dias passados continuam certos.
+model Suplemento {
+  id        Int             @id @default(autoincrement())
+  usuarioId Int
+  nome      String
+  dose      String? // Texto livre, ex: "5 g", "2 cápsulas"
+  etapa     EtapaSuplemento
+  inicio    DateTime        @db.Date // Primeiro dia em que vale
+  fim       DateTime?       @db.Date // Primeiro dia em que NÃO vale mais; null = em uso
+
+  usuario Usuario            @relation(fields: [usuarioId], references: [id], onDelete: Cascade)
+  tomados SuplementoTomado[]
+
+  @@index([usuarioId])
+}
+
+// A linha existir = tomou naquele dia
+model SuplementoTomado {
+  suplementoId Int
+  data         DateTime @db.Date
+
+  suplemento Suplemento @relation(fields: [suplementoId], references: [id], onDelete: Cascade)
+
+  @@id([suplementoId, data])
+}
+
+// Horário a partir do qual a home avisa; sem linha = padrão de src/utils/suplementos.ts
+model LimiteSuplemento {
+  usuarioId Int
+  etapa     EtapaSuplemento
+  hora      String // "HH:MM", horário de São Paulo
+
+  usuario Usuario @relation(fields: [usuarioId], references: [id], onDelete: Cascade)
+
+  @@id([usuarioId, etapa])
 }

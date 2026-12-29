@@ -31,7 +31,7 @@ const handler = createMcpHandler(
     },
     {
         serverInfo: { name: "duofit", version: "1.0.0" },
-        instructions: `DuoFit: treino e alimentação de duas pessoas. Datas em YYYY-MM-DD, fuso de São Paulo. Para gráficos, busque os dados com consultar_dados e desenhe você mesmo.`,
+        instructions: `DuoFit: treino, alimentação e suplementos de duas pessoas. Datas em YYYY-MM-DD, fuso de São Paulo. Para gráficos, busque os dados com consultar_dados e desenhe você mesmo.`,
     }
 )
 

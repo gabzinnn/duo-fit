@@ -13,6 +13,9 @@ export const ESQUEMA = `PostgreSQL. Nomes de tabela e coluna SEMPRE entre aspas 
 "PontuacaoDiaria"("usuarioId", data date, "pontosExercicios", "pontosCalorias", "pontosTotais")
 "Sequencia"("usuarioId", "sequenciaAtual", "maiorSequencia", "ultimaData")
 "ParametroUsuario"(id, "usuarioId", chave, nome, unidade, meta, ativo) e "Medicao"("parametroId", valor, data date) -- medidas corporais (peso, cintura...)
+"Suplemento"(id, "usuarioId", nome, dose, etapa['JEJUM','ALMOCO','JANTA','CEIA'], inicio date, fim date) -- plano de suplementos, 1 linha por etapa; vale no dia D se inicio <= D AND (fim IS NULL OR fim > D); em uso = fim IS NULL
+"SuplementoTomado"("suplementoId", data date) -- existe linha = tomou naquele dia; não tomou = o suplemento valia no dia e não há linha (cruze com generate_series(inicio, fim, interval '1 day') AS dia, sem lista de colunas no alias, e LEFT JOIN)
+"LimiteSuplemento"("usuarioId", etapa, hora 'HH:MM') -- horário limite de cada etapa; sem linha valem JEJUM 09:00, ALMOCO 14:00, JANTA 21:00, CEIA 23:00
 "Desafio"(id, nome, "pessoa1Id", "pessoa2Id", "dataInicio", "dataFim", ativo)
 "Refeicao".data e "Exercicio".data são timestamp em UTC: para o dia local use (data AT TIME ZONE 'UTC' AT TIME ZONE 'America/Sao_Paulo')::date.
 Para totais por dia prefira "CaloriasDiarias" e "PontuacaoDiaria". Não use comentários nem ponto e vírgula. Máximo de ${MAX_LINHAS} linhas.`

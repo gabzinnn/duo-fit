@@ -9,6 +9,7 @@ import {
   ActivityCalendar,
   MonthlyRetrospective,
 } from "@/app/components/dashboard"
+import { AvisoSuplementos } from "@/app/components/suplementos"
 import type { DashboardData } from "@/app/actions/dashboard"
 import { getCalendarData, type CalendarData } from "@/app/actions/calendar"
 import { getRetrospectivaMensal, type RetrospectivaMensal } from "@/app/actions/retrospectiva"
@@ -56,6 +57,8 @@ export function HomeContent({ data, calendarData, retrospectiva }: HomeContentPr
       {/* Content */}
       <div className="flex-1 overflow-y-auto px-4 sm:px-8 pb-8">
         <div className="max-w-6xl mx-auto flex flex-col gap-6">
+          <AvisoSuplementos />
+
           {/* User Score Cards */}
           <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
             {leader && (

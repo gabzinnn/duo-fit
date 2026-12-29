@@ -16,6 +16,7 @@ const navItems: NavItem[] = [
   { href: "/home", label: "Home", icon: "dashboard" },
   { href: "/exercicios", label: "Exercícios", icon: "fitness_center" },
   { href: "/alimentacao", label: "Alimentação", icon: "restaurant_menu" },
+  { href: "/suplementos", label: "Suplementos", icon: "pill" },
   { href: "/evolucao", label: "Evolução", icon: "monitoring" },
   { href: "/assistente", label: "Valter", icon: "auto_awesome" },
 ]
